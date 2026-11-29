@@ -24,8 +24,9 @@ func (p *EntityFlag) Set(flag EntityFlag, enabled bool) {
 }
 
 const (
+	// EActive means the Entity will not be ignored by the simulation.
 	EActive EntityFlag = 1 << iota
-	EOnGround
+	EIgnorePhysics
 )
 
 type Entity struct {
@@ -36,6 +37,8 @@ type Entity struct {
 	Self obj.Handle[Entity]
 
 	cm.Body
+	// Collision is the latest collison update that was processed.
+	Collision cm.Collision
 	// queued forces, that must be consumed.
 	impulse mf.Vec3
 }

@@ -9,7 +9,6 @@ package sim
 import (
 	mf "game/mathfunc"
 	"game/obj"
-	cm "game/sim/components"
 	"game/sim/tick"
 	"iter"
 	"math"
@@ -68,6 +67,12 @@ type Simulation struct {
 }
 
 // QueueAction will queue an Entity Action to be consumed later.
+// Queued actions are always ran after flag actions.
+//
+// Flag actions are those actions that are decided based on an entity flag by the simulation itself.
+//
+// the Physics Step and Collision checks are both Flag Actions.
+// See [Simulation.runFlagActions]
 func (s *Simulation) QueueAction(ref EntityRef, action ...EntityAction) {
 	queue, ok := s.queuedActions[ref]
 	if !ok {
@@ -132,12 +137,24 @@ func (s *Simulation) GetColliders(query mf.AABB) iter.Seq[mf.AABB] {
 	}
 }
 
+// runFlagActions runs actions that must happen before queued actions.
+//
+// It's called a flag action because they are controlled by setting a flag on the entity.
+// These flags are run by the simulation itself.
+func (s *Simulation) runFlagActions(e *Entity) {
+	if !e.HasFlag(EIgnorePhysics) {
+		ActionIntegrateImpulse(e, s)
+		ActionIntegrateAirResistance(e, s)
+		ActionStepPhysics(e, s)
+	}
+}
+
 func (s *Simulation) updateEntities() {
 	for ref, e := range s.entities.Each() {
 		if !e.HasFlag(EActive) {
 			continue
 		}
-		e.Velocity = e.Velocity.Add(e.impulse)
+		s.runFlagActions(e)
 		for action := range s.GetEntityQueuedActions(ref) {
 			action(e, s)
 		}
@@ -148,19 +165,21 @@ func (s *Simulation) Step() {
 	s.tick++
 }
 
-var EntityActionApplyFriction EntityAction = func(e *Entity, s *Simulation) {
-	drag := s.AirResistance
-	if e.HasFlag(EOnGround) {
-		// TODO: drag = GetGroundFriction()
-		drag = s.GroundFriction
+var ActionIntegrateImpulse EntityAction = func(e *Entity, s *Simulation) {
+	e.Velocity = e.Velocity.Add(e.impulse)
+	e.impulse = mf.V3(0, 0, 0)
+}
+var ActionIntegrateAirResistance EntityAction = func(e *Entity, s *Simulation) {
+	// if we are on ground then don't apply air resistance.
+	if e.Collision.OnGround() {
+		return
 	}
+	drag := s.AirResistance
 	damping := math.Exp(-drag * tick.DeltaTime)
 	e.Velocity.X *= damping
 	e.Velocity.Z *= damping
 }
-var EntityActionTickPhysics EntityAction = func(e *Entity, s *Simulation) {
+var ActionStepPhysics EntityAction = func(e *Entity, s *Simulation) {
 	var query = e.AABB.Expand(e.Velocity).Grow(mf.V3(1, 1, 1))
-
-	collision := e.Step(tick.DeltaTime, s.GetColliders(query))
-	e.Set(EOnGround, collision.OnGround())
+	e.Collision = e.Step(tick.DeltaTime, s.GetColliders(query))
 }

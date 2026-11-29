@@ -2,7 +2,6 @@
 package gfx
 
 import (
-	"game/mf"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"

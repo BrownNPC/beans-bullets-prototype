@@ -27,7 +27,7 @@ func NewTransform(position mf.Vec3) Transform {
 
 // Lerp returns the transform blended between t (alpha = 0) and dst (alpha = 1).
 // It does not modify t.
-func (t Transform) Lerp(dst Transform, alpha float32) Transform {
+func (t Transform) Lerp(dst Transform, alpha float64) Transform {
 	out := dst // Layer and other discrete fields come from the newest state
 
 	out.Pos = t.Pos.Lerp(dst.Pos, alpha)

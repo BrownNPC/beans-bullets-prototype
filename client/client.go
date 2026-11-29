@@ -1,8 +1,6 @@
-// Spaw
-import (
-	ccm "game/client/components"
+package client
 
-	rl "github.com/gen2brain/raylib-go/raylib"
+import (
 	"github.com/mlange-42/ark/ecs"
 )
 
@@ -20,5 +18,3 @@ func NewClient() Client {
 func (c *Client) UpdateAndDraw() {
 
 }
- creates a new entity.
- It takes in a builder function that can modify it.
