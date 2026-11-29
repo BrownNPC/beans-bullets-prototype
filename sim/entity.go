@@ -46,7 +46,7 @@ type Entity struct {
 // GetPosition returns the feet position of the body.
 func (e *Entity) GetPosition() mf.Vec3 { return e.Feet() }
 
-// SetPosition sets the feet position of the Entit64
+// SetPosition sets the feet position of the Entity
 func (e *Entity) SetPosition(pos mf.Vec3) *Entity {
 	e.AABB = mf.NewAABBFromFeet(pos, e.Width(), e.Height())
 	return e
@@ -58,5 +58,5 @@ func (e *Entity) SetSize(width, height float64) *Entity {
 	return e
 }
 
-// ApplyImpulse
-func (e *Entity) ApplyImpulse(i mf.Vec3) { e.impulse = e.impulse.Add(i) }
+// QueueImpulse will queue the impulse for the upcoming physics step.
+func (e *Entity) QueueImpulse(i mf.Vec3) { e.impulse = e.impulse.Add(i) }
