@@ -1,0 +1,59 @@
+package sim
+
+import (
+	mf "game/mathfunc"
+	"game/obj"
+	cm "game/sim/components"
+)
+
+// EntityAction is an operation performed on the entity.
+type EntityAction func(e *Entity, s *Simulation)
+
+type EntityFlag uint64
+
+// Has returns true when the entity Has the required flags.
+func (p EntityFlag) HasFlag(flag EntityFlag) bool { return flag != 0 && p&flag == flag }
+
+// Set will enable or disable a flag.
+func (p *EntityFlag) Set(flag EntityFlag, enabled bool) {
+	if enabled {
+		*p |= flag
+	} else {
+		*p &^= flag
+	}
+}
+
+const (
+	EActive EntityFlag = 1 << iota
+	EOnGround
+)
+
+type Entity struct {
+	EntityFlag
+
+	cm.EntityStats
+
+	Self obj.Handle[Entity]
+
+	cm.Body
+	// queued forces, that must be consumed.
+	impulse mf.Vec3
+}
+
+// GetPosition returns the feet position of the body.
+func (e *Entity) GetPosition() mf.Vec3 { return e.Feet() }
+
+// SetPosition sets the feet position of the Entit64
+func (e *Entity) SetPosition(pos mf.Vec3) *Entity {
+	e.AABB = mf.NewAABBFromFeet(pos, e.Width(), e.Height())
+	return e
+}
+
+// SetSize grows the size of the entity without changing the feet position.
+func (e *Entity) SetSize(width, height float64) *Entity {
+	e.AABB = mf.NewAABBFromFeet(e.GetPosition(), width, height)
+	return e
+}
+
+// ApplyImpulse
+func (e *Entity) ApplyImpulse(i mf.Vec3) { e.impulse = e.impulse.Add(i) }
