@@ -14,8 +14,8 @@ type EntityFlag uint64
 // Has returns true when the entity Has the required flags.
 func (p EntityFlag) HasFlag(flag EntityFlag) bool { return flag != 0 && p&flag == flag }
 
-// Set will enable or disable a flag.
-func (p *EntityFlag) Set(flag EntityFlag, enabled bool) {
+// SetFlag will enable or disable a flag.
+func (p *EntityFlag) SetFlag(flag EntityFlag, enabled bool) {
 	if enabled {
 		*p |= flag
 	} else {
@@ -24,15 +24,16 @@ func (p *EntityFlag) Set(flag EntityFlag, enabled bool) {
 }
 
 const (
-	// EActive means the Entity will not be ignored by the simulation.
-	EActive EntityFlag = 1 << iota
+	// Inactive means the Entity will be ignored by the simulation.
+	Inactive EntityFlag = 1 << iota
 	EIgnorePhysics
+	EProcessInput
 )
 
 type Entity struct {
 	EntityFlag
 
-	cm.EntityStats
+	cm.PhysicsConfig
 
 	Self obj.Handle[Entity]
 

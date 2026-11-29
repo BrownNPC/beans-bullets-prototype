@@ -35,11 +35,11 @@ type Transport interface {
 	// after this.
 	Welcome(ev PlayerEvent, h EntityRef)
 
-	// GetAction returns the action for the entity for a specific tick.
+	// GetInputAction returns the action for the entity for a specific tick.
 	// Implementations should buffer at least one second or [tick.Rate] worth of actions.
 	// return value can be nil.
 	// This should be used for user input.
-	GetAction(tick tick.Tick, h EntityRef) EntityAction
+	GetInputAction(tick tick.Tick, h EntityRef) EntityAction
 
 	// BroadcastMessage will send a message to specified targets.
 	BroadcastMessage(message any, targets ...EntityRef)
@@ -98,7 +98,6 @@ func (s *Simulation) GetEntity(ref EntityRef) *Entity { return s.entities.Get(re
 func (s *Simulation) SpawnEntity(builder EntityBuilder) EntityRef {
 	e, ref := s.entities.AddEx(Entity{})
 	e.Self = ref
-	e.Set(EActive, true)
 	// modify
 	if builder != nil {
 		builder(e)
@@ -111,6 +110,7 @@ func BuildPlayerEntity(position mf.Vec3) EntityBuilder {
 		e.SetPosition(position)
 		e.SetSize(.6, 1.8)
 		e.JumpHeight = 1
+		e.SetFlag(EProcessInput, true)
 	}
 }
 
@@ -147,14 +147,18 @@ func (s *Simulation) runFlagActions(e *Entity) {
 		ActionIntegrateAirResistance(e, s)
 		ActionStepPhysics(e, s)
 	}
+	if e.HasFlag(EProcessInput) {
+		s.transport.GetInputAction(s.tick, e.Self)(e, s)
+	}
 }
 
 func (s *Simulation) updateEntities() {
 	for ref, e := range s.entities.Each() {
-		if !e.HasFlag(EActive) {
+		if e.HasFlag(Inactive) {
 			continue
 		}
 		s.runFlagActions(e)
+		// run queued actions.
 		for action := range s.GetEntityQueuedActions(ref) {
 			action(e, s)
 		}

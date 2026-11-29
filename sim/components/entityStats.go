@@ -1,6 +1,6 @@
 package cm
 
-type EntityStats struct {
+type PhysicsConfig struct {
 	// AeroDynamic is a value between 0..1 that decides
 	// how much air resistance is applied to this entity.
 	// 0 = full air resistance.
