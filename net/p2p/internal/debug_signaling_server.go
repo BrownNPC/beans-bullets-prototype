@@ -155,3 +155,10 @@ func (s *DebugSignalingServer) Serve(addr string) error {
 	s.registerHandlers(e)
 	return e.Start(addr)
 }
+
+// host a room on a debug signaling server
+func DebugHostRoom(url string) {
+	ctx, cancel := context.WithCancel(context.Background())
+	websocket.Dial(ctx, url, nil)
+	
+}
