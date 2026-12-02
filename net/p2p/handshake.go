@@ -38,6 +38,11 @@ type IncomingOffer struct {
 
 // An Answerer provides the capability to answer incoming offers.
 type Answerer interface {
+	// Connection is lost if error is returned.
 	Answer() (IncomingOffer, error)
+	// Identity can be implementatin dependant.
+	// It is something the offerer uses to connect to the Answerer.
+	// For example: a room id, a server URL, or a player's username.
+	Identity() string
 	Close() error
 }
